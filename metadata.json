@@ -1,0 +1,6 @@
+{
+  "name": "Razorpay Re:Pay",
+  "description": "AI-Powered Payment Intelligence & Recovery Platform with 9 autonomous agents, 8-stage lifecycle debugging, bank degradation mitigation, dispute prediction, and human-in-the-loop controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
