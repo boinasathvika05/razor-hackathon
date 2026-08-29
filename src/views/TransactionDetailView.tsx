@@ -80,12 +80,39 @@ export const TransactionDetailView: React.FC<TransactionDetailViewProps> = ({
 
   if (isLoading || !analysisData) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-12 text-center text-slate-400">
-        <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500" />
-        <h3 className="text-base font-bold text-white mb-1">Activating Multi-Agent Intelligence Pipeline</h3>
-        <p className="text-xs text-slate-400">
-          Journey Debugger • Intent Guardian • Failure Detective • Recovery Strategist • Route Optimizer • Safety Guardrails • Dispute Predictor
+      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-10 text-center text-slate-400 max-w-2xl mx-auto shadow-2xl animate-in fade-in duration-150">
+        <div className="relative w-12 h-12 mx-auto mb-4">
+          <div className="absolute inset-0 rounded-full bg-blue-500/20 animate-ping"></div>
+          <div className="relative w-12 h-12 rounded-full bg-blue-600/30 border border-blue-500/40 flex items-center justify-center">
+            <RefreshCw className="w-6 h-6 animate-spin text-blue-400" />
+          </div>
+        </div>
+        <h3 className="text-base font-bold text-white mb-1">
+          Synthesizing Multi-Agent Pipeline
+        </h3>
+        <p className="text-xs text-slate-400 max-w-md mx-auto mb-5">
+          Evaluating root-cause diagnostics, Bayesian recovery curves, and zero-cart-loss routes...
         </p>
+
+        {/* Real-time Agent Pulse Badges */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800/80">
+          <div className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800 text-[11px] font-mono text-slate-300">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span className="truncate">Journey Debugger</span>
+          </div>
+          <div className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800 text-[11px] font-mono text-slate-300">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"></span>
+            <span className="truncate">Intent Guardian</span>
+          </div>
+          <div className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800 text-[11px] font-mono text-slate-300">
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse"></span>
+            <span className="truncate">Failure Detective</span>
+          </div>
+          <div className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800 text-[11px] font-mono text-slate-300">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span className="truncate">Route Optimizer</span>
+          </div>
+        </div>
       </div>
     );
   }

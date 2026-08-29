@@ -76,7 +76,7 @@ export const AiOperationsView: React.FC = () => {
         clearInterval(interval);
         setIsSimulatingDAG(false);
       }
-    }, 600);
+    }, 240);
   };
 
   const agentsList = [

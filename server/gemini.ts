@@ -57,7 +57,7 @@ export interface SafeGeminiCallOptions {
  * rate-limiting circuit breaker on 429 quota exhaustion, strict timeout, and clean silent fallback.
  */
 export async function callGeminiSafe(options: SafeGeminiCallOptions): Promise<string | null> {
-  const { prompt, responseMimeType, cacheKey, timeoutMs = 2500 } = options;
+  const { prompt, responseMimeType, cacheKey, timeoutMs = 1400 } = options;
 
   // 1. Check cache first
   const key = cacheKey || prompt.slice(0, 160);
