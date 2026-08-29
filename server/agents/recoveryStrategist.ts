@@ -7,7 +7,7 @@ import {
   StrategyType,
 } from '../types.js';
 import { calculateRecoveryProbability } from '../ml/probabilityModel.js';
-import { getGeminiClient, AI_MODEL } from '../gemini.js';
+import { callGeminiSafe } from '../gemini.js';
 
 export async function runRecoveryStrategist(
   txn: Transaction,
@@ -148,25 +148,17 @@ export async function runRecoveryStrategist(
   const totalUplift = Math.round((best.estimatedProbability - baseline) * 100);
 
   // Optional LLM enhancement for refined business reasoning
-  const ai = getGeminiClient();
-  if (ai) {
-    try {
-      const prompt = `You are Razorpay Re:Pay's "Recovery Strategist" AI agent.
+  const prompt = `You are Razorpay Re:Pay's "Recovery Strategist" AI agent.
 We evaluated 4 recovery strategies for a failed ₹${txn.amount} ${txn.paymentMethod} transaction (Failure: ${analysis.failureCategory}).
 Recommended Strategy: ${best.name} (${Math.round(best.estimatedProbability * 100)}% probability, +${totalUplift}% uplift).
 Provide a concise 2-sentence rationale for why this strategy was chosen over immediate retry or simple method switch.`;
 
-      const response = await ai.models.generateContent({
-        model: AI_MODEL,
-        contents: prompt,
-      });
-
-      if (response.text) {
-        reasonForSelection = response.text.trim();
-      }
-    } catch (err) {
-      // Keep deterministic reasoning
-    }
+  const aiText = await callGeminiSafe({
+    prompt,
+    cacheKey: `rs_${txn.id}_${best.id}_${analysis.failureCategory}`,
+  });
+  if (aiText) {
+    reasonForSelection = aiText.trim();
   }
 
   return {

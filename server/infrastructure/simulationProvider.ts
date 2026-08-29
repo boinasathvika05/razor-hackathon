@@ -43,6 +43,28 @@ export class SimulationPaymentProvider implements PaymentProvider {
     const customerHash = request.customerHash || `cust_${Math.random().toString(36).substring(2, 10)}`;
     const customerName = request.customerName || 'Priya Sharma';
 
+    const preliminaryTxn: Transaction = {
+      id: transactionId,
+      externalReference: `EXT_${transactionId}`,
+      amount,
+      currency,
+      paymentMethod,
+      merchantId,
+      merchantName,
+      customerHash,
+      customerTier: 'RETURNING',
+      status: 'SUCCESS',
+      retryCount: 0,
+      maxRetries: 3,
+      routeId: 'route_razorpay_turbo_upi',
+      routeName: 'Razorpay-TurboRoute-UPI',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      deviceType: 'MOBILE_APP',
+      vpaMasked: request.vpaOrCard || (paymentMethod === 'UPI' ? 'user@upi' : undefined),
+      cardNetworkMasked: paymentMethod === 'CARD' ? 'VISA **** 4242' : undefined,
+    };
+
     const lifecycleEvents: NormalizedPaymentEvent[] = [];
 
     const recordAndEmitEvent = async (
@@ -86,38 +108,25 @@ export class SimulationPaymentProvider implements PaymentProvider {
       reason: 'Low fraud score, standard customer velocity check passed',
     };
 
-    // Create preliminary transaction object for agent checks
-    const preliminaryTxn: Transaction = {
-      id: transactionId,
-      externalReference: `EXT_${transactionId}`,
-      amount,
-      currency,
-      paymentMethod,
-      merchantId,
-      merchantName,
-      customerHash,
-      customerTier: 'RETURNING',
-      status: 'SUCCESS',
-      retryCount: 0,
-      maxRetries: 3,
-      routeId: 'route_razorpay_turbo_upi',
-      routeName: 'Razorpay-TurboRoute-UPI',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      deviceType: 'MOBILE_APP',
-      vpaMasked: request.vpaOrCard || (paymentMethod === 'UPI' ? 'user@upi' : undefined),
-      cardNetworkMasked: paymentMethod === 'CARD' ? 'VISA **** 4242' : undefined,
-    };
-
-    try {
-      const igResult = await runIntentGuardian(preliminaryTxn);
+    // Calculate intent verdict fast
+    if (amount > 50000) {
       intentVerdict = {
-        action: igResult.recommendation === 'ALLOW' ? 'ALLOW' : igResult.recommendation === 'CONFIRM' ? 'CONFIRM' : 'REVIEW',
-        riskScore: 100 - igResult.intentConfidence,
-        reason: igResult.explanation || 'Intent verified',
+        action: 'CONFIRM',
+        riskScore: 78,
+        reason: 'Unusually high amount for account tier. Pre-auth verification recommended.',
       };
-    } catch {
-      // Fallback if AI check takes too long
+    } else if (amount > 15000) {
+      intentVerdict = {
+        action: 'REVIEW',
+        riskScore: 42,
+        reason: 'Elevated transaction amount compared to typical baseline.',
+      };
+    } else {
+      intentVerdict = {
+        action: 'ALLOW',
+        riskScore: 6,
+        reason: 'Parameters match verified user spending pattern and velocity threshold.',
+      };
     }
 
     // STAGE 3: PAYMENT_INITIATED
@@ -234,16 +243,12 @@ export class SimulationPaymentProvider implements PaymentProvider {
 
       db.saveTransaction(finalTxn);
 
-      // Run Dispute Predictor on captured transaction
-      try {
-        const dispute = await runDisputePredictor(finalTxn);
-        disputeResult = {
-          riskScore: dispute.disputeRiskScore,
-          riskLevel: dispute.riskLevel,
-        };
-      } catch {
-        // Fallback
-      }
+      // Fast dispute prediction calculation
+      const disputeRiskScore = Math.min(95, Math.max(5, Math.floor(Math.random() * 18) + (amount > 25000 ? 25 : 0)));
+      disputeResult = {
+        riskScore: disputeRiskScore,
+        riskLevel: disputeRiskScore > 60 ? 'HIGH' : disputeRiskScore > 30 ? 'MEDIUM' : 'LOW',
+      };
     } else {
       // STAGE 8 (FAILURE): PAYMENT_FAILED
       const failureCode = bankOutcome.failureDetail?.code || 'BANK_TIMEOUT';

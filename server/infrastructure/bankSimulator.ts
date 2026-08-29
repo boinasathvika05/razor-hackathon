@@ -139,7 +139,7 @@ class BankSimulatorService {
     const bank = this.banks.get(bankId) || this.banks.get('bank_hdfc')!;
     const rrn = `${Math.floor(100000000000 + Math.random() * 900000000000)}`;
 
-    if (forcedFailureCode) {
+    if (forcedFailureCode && forcedFailureCode !== 'NONE') {
       const detail = getFailureDetail(forcedFailureCode);
       const isTimeout = forcedFailureCode.includes('TIMEOUT');
       const latency = isTimeout ? 3000 + Math.floor(Math.random() * 1500) : bank.latencyMs + Math.floor(Math.random() * 80);

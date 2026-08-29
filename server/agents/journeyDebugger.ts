@@ -1,5 +1,4 @@
 import { Transaction, PaymentJourney, PaymentJourneyEvent, PaymentLifecycleStage } from '../types.js';
-import { getGeminiClient, AI_MODEL } from '../gemini.js';
 
 export async function runJourneyDebugger(txn: Transaction): Promise<PaymentJourney> {
   const baseTime = new Date(txn.createdAt).getTime();

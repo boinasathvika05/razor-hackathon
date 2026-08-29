@@ -1,5 +1,5 @@
 import { Transaction, DisputeAnalysis, DisputeSignal, DisputePreventionAction, DisputeRiskLevel } from '../types.js';
-import { getGeminiClient, AI_MODEL } from '../gemini.js';
+import { callGeminiSafe } from '../gemini.js';
 
 export async function runDisputePredictor(txn: Transaction): Promise<DisputeAnalysis> {
   const amount = txn.amount;
@@ -131,10 +131,8 @@ export async function runDisputePredictor(txn: Transaction): Promise<DisputeAnal
 
   let explanation = `Dispute Predictor calculated a ${disputeRiskScore}% dispute probability (${riskLevel} risk). Primary contributing factors include ticket size of ₹${amount.toLocaleString('en-IN')} and delivery tracking state. Implementing the recommended Prevention Pack mitigates friendly fraud and unrecognized charge risks.`;
 
-  try {
-    const ai = getGeminiClient();
-    if (ai && isHighValue) {
-      const prompt = `You are the Dispute Predictor Agent in Razorpay Re:Pay.
+  if (isHighValue) {
+    const prompt = `You are the Dispute Predictor Agent in Razorpay Re:Pay.
 Analyze dispute risk:
 - Amount: ₹${amount}
 - Dispute Risk Score: ${disputeRiskScore}% (${riskLevel})
@@ -142,16 +140,14 @@ Analyze dispute risk:
 - Order State: ${orderFulfillmentState}
 
 Provide a concise 2-sentence summary explaining why proactive dispute prevention actions are recommended. Do not use markdown headers.`;
-      const response = await ai.models.generateContent({
-        model: AI_MODEL,
-        contents: prompt,
-      });
-      if (response.text) {
-        explanation = response.text.trim();
-      }
+
+    const aiSummary = await callGeminiSafe({
+      prompt,
+      cacheKey: `dp_${txn.id}_${disputeRiskScore}_${riskLevel}`,
+    });
+    if (aiSummary) {
+      explanation = aiSummary.trim();
     }
-  } catch (e) {
-    // Fallback intact
   }
 
   return {

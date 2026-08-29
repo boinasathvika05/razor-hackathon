@@ -628,9 +628,19 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         <CreateTransactionModal
           isOpen={showCreateModal}
           onClose={() => setShowCreateModal(false)}
-          onCreated={() => {
+          onSuccess={(txn) => {
             setShowCreateModal(false);
             onRefresh();
+            if (txn && txn.id) {
+              onSelectTransaction(txn.id);
+            }
+          }}
+          onCreated={(txn) => {
+            setShowCreateModal(false);
+            onRefresh();
+            if (txn && txn.id) {
+              onSelectTransaction(txn.id);
+            }
           }}
         />
       )}

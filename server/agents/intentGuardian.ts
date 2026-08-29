@@ -1,5 +1,5 @@
 import { Transaction, IntentAnalysis, IntentSignal, IntentRecommendation, IntentRiskLevel } from '../types.js';
-import { getGeminiClient, AI_MODEL } from '../gemini.js';
+import { callGeminiSafe } from '../gemini.js';
 
 export async function runIntentGuardian(
   txn: Transaction,
@@ -133,12 +133,7 @@ export async function runIntentGuardian(
   }
 
   // Attempt GenAI explanation enrichment if client is available
-  try {
-    const ai = getGeminiClient();
-    if (ai) {
-      const response = await ai.models.generateContent({
-        model: AI_MODEL,
-        contents: `You are the Payment Intent Guardian Agent in Razorpay Re:Pay.
+  const prompt = `You are the Payment Intent Guardian Agent in Razorpay Re:Pay.
 Analyze this transaction:
 - Amount: ₹${amount}
 - Customer Normal Range: ₹${normalMin} - ₹${normalMax} (Avg: ₹${customerAvg})
@@ -147,14 +142,14 @@ Analyze this transaction:
 - Confidence: ${intentConfidence}%
 - Recommendation: ${recommendation}
 
-Provide a 2-sentence concise, evidence-based intent summary for payment operations. Do not include markdown formatting.`,
-      });
-      if (response.text) {
-        explanation = response.text.trim();
-      }
-    }
-  } catch (err) {
-    // Graceful fallback to deterministic explanation
+Provide a 2-sentence concise, evidence-based intent summary for payment operations. Do not include markdown formatting.`;
+
+  const aiSummary = await callGeminiSafe({
+    prompt,
+    cacheKey: `ig_${txn.id}_${recommendation}_${intentConfidence}`,
+  });
+  if (aiSummary) {
+    explanation = aiSummary.trim();
   }
 
   return {

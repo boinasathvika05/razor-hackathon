@@ -4,7 +4,7 @@ import {
   RecoveryStrategyOption,
   MerchantExplanation,
 } from '../types.js';
-import { getGeminiClient, AI_MODEL } from '../gemini.js';
+import { callGeminiSafe } from '../gemini.js';
 
 export async function runMerchantAgent(
   txn: Transaction,
@@ -35,10 +35,7 @@ export async function runMerchantAgent(
   }
 
   // 2. LLM Enhancement if active
-  const ai = getGeminiClient();
-  if (ai) {
-    try {
-      const prompt = `You are Razorpay Re:Pay's "Merchant Explanation Agent".
+  const prompt = `You are Razorpay Re:Pay's "Merchant Explanation Agent".
 Convert this technical payment failure into clear, actionable business language for a merchant operations manager:
 - Transaction: ₹${txn.amount} ${txn.paymentMethod} (${txn.merchantName})
 - Technical Failure: ${analysis.failureCategory} (${analysis.probableCause})
@@ -52,24 +49,22 @@ Return pure JSON with keys:
 - customer_impact_summary (1 sentence on customer UX outcome)
 - why_not_alternative (1 sentence explaining why immediate retry or naive retry was rejected)`;
 
-      const response = await ai.models.generateContent({
-        model: AI_MODEL,
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-        },
-      });
+  const text = await callGeminiSafe({
+    prompt,
+    responseMimeType: 'application/json',
+    cacheKey: `ma_${txn.id}_${strategy.id}_${analysis.failureCategory}`,
+  });
 
-      if (response.text) {
-        const parsed = JSON.parse(response.text);
-        if (parsed.headline) headline = parsed.headline;
-        if (parsed.merchant_summary) merchantSummary = parsed.merchant_summary;
-        if (parsed.recommended_action) recommendedAction = parsed.recommended_action;
-        if (parsed.customer_impact_summary) customerImpactSummary = parsed.customer_impact_summary;
-        if (parsed.why_not_alternative) whyNotAlternative = parsed.why_not_alternative;
-      }
-    } catch (err) {
-      // Graceful fallback to deterministic explanation
+  if (text) {
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed.headline) headline = parsed.headline;
+      if (parsed.merchant_summary) merchantSummary = parsed.merchant_summary;
+      if (parsed.recommended_action) recommendedAction = parsed.recommended_action;
+      if (parsed.customer_impact_summary) customerImpactSummary = parsed.customer_impact_summary;
+      if (parsed.why_not_alternative) whyNotAlternative = parsed.why_not_alternative;
+    } catch {
+      // Keep robust deterministic explanation
     }
   }
 

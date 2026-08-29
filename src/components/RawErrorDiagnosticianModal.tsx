@@ -15,13 +15,15 @@ import {
 interface RawErrorDiagnosticianModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onDiagnosed: (txn: Transaction, analysis: FullAnalysisResponse) => void;
+  onDiagnosed?: (txn: Transaction, analysis: FullAnalysisResponse) => void;
+  onSuccess?: (txnId: string) => void;
 }
 
 export const RawErrorDiagnosticianModal: React.FC<RawErrorDiagnosticianModalProps> = ({
   isOpen,
   onClose,
   onDiagnosed,
+  onSuccess,
 }) => {
   const [merchantName, setMerchantName] = useState<string>('Production Gateway Feed');
   const [rawText, setRawText] = useState<string>(`{
@@ -99,7 +101,12 @@ export const RawErrorDiagnosticianModal: React.FC<RawErrorDiagnosticianModalProp
     setError(null);
     try {
       const res = await diagnoseRawGatewayPayload(rawText, merchantName);
-      onDiagnosed(res.transaction, res.analysis);
+      if (typeof onDiagnosed === 'function') {
+        onDiagnosed(res.transaction, res.analysis);
+      }
+      if (typeof onSuccess === 'function') {
+        onSuccess(res.transaction.id);
+      }
       onClose();
     } catch (err: any) {
       setError(err.message || 'Diagnosis failed. Please check payload syntax.');

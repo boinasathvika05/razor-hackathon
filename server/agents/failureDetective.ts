@@ -1,8 +1,7 @@
 import { Transaction, FailureAnalysis, FailureCategory } from '../types.js';
-import { getGeminiClient, AI_MODEL } from '../gemini.js';
+import { callGeminiSafe } from '../gemini.js';
 
 export async function runFailureDetective(txn: Transaction): Promise<FailureAnalysis> {
-  const startTime = Date.now();
   const code = (txn.failureCode || '').toUpperCase();
   const msg = (txn.failureMessage || '').toLowerCase();
 
@@ -91,11 +90,8 @@ export async function runFailureDetective(txn: Transaction): Promise<FailureAnal
     evidence.push(`Retry with smart routing recommended`);
   }
 
-  // 2. LLM Enhancement (if configured)
-  const ai = getGeminiClient();
-  if (ai) {
-    try {
-      const prompt = `You are Razorpay Re:Pay's "Failure Detective" AI agent.
+  // 2. LLM Enhancement (if available and quota permits)
+  const prompt = `You are Razorpay Re:Pay's "Failure Detective" AI agent.
 Analyze the following failed payment transaction:
 - ID: ${txn.id}
 - Amount: ₹${txn.amount} ${txn.currency}
@@ -110,31 +106,28 @@ Classify into one category: ISSUER_TRANSIENT, ISSUER_DOWNTIME, AUTHENTICATION_FA
 Provide a concise, evidence-based probable cause (1 sentence) and 2-3 bullet evidence points.
 Return pure JSON with keys: failure_category, confidence (0.0-1.0), probable_cause, retry_recommended (boolean), immediate_retry (boolean), suggested_delay_seconds (number), nature, evidence (array of strings).`;
 
-      const response = await ai.models.generateContent({
-        model: AI_MODEL,
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-        },
-      });
+  const text = await callGeminiSafe({
+    prompt,
+    responseMimeType: 'application/json',
+    cacheKey: `fd_${txn.id}_${txn.failureCode}_${txn.failureCategory}`,
+  });
 
-      const text = response.text;
-      if (text) {
-        const parsed = JSON.parse(text);
-        if (parsed.failure_category) category = parsed.failure_category;
-        if (parsed.probable_cause) probableCause = parsed.probable_cause;
-        if (typeof parsed.confidence === 'number') confidence = Math.min(0.99, Math.max(0.7, parsed.confidence));
-        if (typeof parsed.retry_recommended === 'boolean') retryRecommended = parsed.retry_recommended;
-        if (typeof parsed.immediate_retry === 'boolean') immediateRetry = parsed.immediate_retry;
-        if (typeof parsed.suggested_delay_seconds === 'number') suggestedDelaySeconds = parsed.suggested_delay_seconds;
-        if (parsed.nature) nature = parsed.nature;
-        if (Array.isArray(parsed.evidence) && parsed.evidence.length > 0) {
-          evidence.length = 0;
-          evidence.push(...parsed.evidence);
-        }
+  if (text) {
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed.failure_category) category = parsed.failure_category;
+      if (parsed.probable_cause) probableCause = parsed.probable_cause;
+      if (typeof parsed.confidence === 'number') confidence = Math.min(0.99, Math.max(0.7, parsed.confidence));
+      if (typeof parsed.retry_recommended === 'boolean') retryRecommended = parsed.retry_recommended;
+      if (typeof parsed.immediate_retry === 'boolean') immediateRetry = parsed.immediate_retry;
+      if (typeof parsed.suggested_delay_seconds === 'number') suggestedDelaySeconds = parsed.suggested_delay_seconds;
+      if (parsed.nature) nature = parsed.nature;
+      if (Array.isArray(parsed.evidence) && parsed.evidence.length > 0) {
+        evidence.length = 0;
+        evidence.push(...parsed.evidence);
       }
-    } catch (err) {
-      console.warn('[FailureDetective] LLM call failed or skipped, used deterministic rules:', (err as Error).message);
+    } catch {
+      // Keep robust deterministic classification
     }
   }
 

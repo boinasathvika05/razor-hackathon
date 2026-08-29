@@ -15,13 +15,15 @@ import {
 interface ImportTransactionsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (importedCount: number) => void;
+  onSuccess?: (importedCount: number) => void;
+  onImported?: (importedCount?: number) => void;
 }
 
 export const ImportTransactionsModal: React.FC<ImportTransactionsModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  onImported,
 }) => {
   const [importMode, setImportMode] = useState<'csv' | 'json'>('csv');
   const [rawData, setRawData] = useState<string>('');
@@ -108,7 +110,12 @@ TXN_PROD_847197,799,INR,UPI,Blinkit Express,Paytm Payments Bank,FAILED,BAD_REQUE
 
       setSuccessCount(res.count);
       setTimeout(() => {
-        onSuccess(res.count);
+        if (typeof onSuccess === 'function') {
+          onSuccess(res.count);
+        }
+        if (typeof onImported === 'function') {
+          onImported(res.count);
+        }
         onClose();
       }, 1200);
     } catch (err: any) {

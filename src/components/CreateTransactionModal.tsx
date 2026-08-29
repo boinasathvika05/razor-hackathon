@@ -16,13 +16,15 @@ import {
 interface CreateTransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (txn: Transaction) => void;
+  onSuccess?: (txn: Transaction) => void;
+  onCreated?: (txn: Transaction) => void;
 }
 
 export const CreateTransactionModal: React.FC<CreateTransactionModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  onCreated,
 }) => {
   const [amount, setAmount] = useState<number>(4999);
   const [currency, setCurrency] = useState<string>('INR');
@@ -33,7 +35,7 @@ export const CreateTransactionModal: React.FC<CreateTransactionModalProps> = ({
   const [customerTier, setCustomerTier] = useState<CustomerTier>('RETURNING');
   const [bankName, setBankName] = useState<string>('HDFC Bank Ltd.');
   const [vpaOrCard, setVpaOrCard] = useState<string>('user@okhdfcbank');
-  const [status, setStatus] = useState<'FAILED' | 'SUCCESS' | 'ABANDONED'>('FAILED');
+  const [status, setStatus] = useState<'FAILED' | 'SUCCESS' | 'ABANDONED'>('SUCCESS');
   const [failureCode, setFailureCode] = useState<string>('BAD_REQUEST_ISSUER_TIMEOUT');
   const [customFailureCode, setCustomFailureCode] = useState<string>('');
   const [failureMessage, setFailureMessage] = useState<string>(
@@ -69,7 +71,12 @@ export const CreateTransactionModal: React.FC<CreateTransactionModalProps> = ({
         deviceType,
       });
 
-      onSuccess(res.transaction);
+      if (typeof onSuccess === 'function') {
+        onSuccess(res.transaction);
+      }
+      if (typeof onCreated === 'function') {
+        onCreated(res.transaction);
+      }
       onClose();
     } catch (err: any) {
       setError(err.message || 'Failed to create transaction');
@@ -86,6 +93,7 @@ export const CreateTransactionModal: React.FC<CreateTransactionModalProps> = ({
     code: string;
     vpa: string;
     msg: string;
+    status?: 'FAILED' | 'SUCCESS' | 'ABANDONED';
   }) => {
     setMerchantName(preset.merchant);
     setAmount(preset.amount);
@@ -94,7 +102,7 @@ export const CreateTransactionModal: React.FC<CreateTransactionModalProps> = ({
     setFailureCode(preset.code);
     setVpaOrCard(preset.vpa);
     setFailureMessage(preset.msg);
-    setStatus('FAILED');
+    setStatus(preset.status || 'FAILED');
   };
 
   return (
@@ -124,9 +132,45 @@ export const CreateTransactionModal: React.FC<CreateTransactionModalProps> = ({
         {/* Preset Quick-Buttons */}
         <div className="px-6 pt-4 pb-2 border-b border-slate-800/80 bg-slate-900/50">
           <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-            Quick Real-World Failure Presets:
+            Quick Real-World Presets:
           </label>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                handlePresetSelect({
+                  merchant: 'Zomato Gold Delivery',
+                  amount: 1999,
+                  method: 'UPI',
+                  bank: 'HDFC Bank Ltd.',
+                  code: '',
+                  vpa: 'priya@okhdfcbank',
+                  msg: '',
+                  status: 'SUCCESS',
+                })
+              }
+              className="text-xs px-2.5 py-1 bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 rounded-md border border-emerald-700/60 transition font-medium"
+            >
+              ✅ HDFC UPI Success (₹1,999)
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                handlePresetSelect({
+                  merchant: 'Flipkart Supermart',
+                  amount: 4499,
+                  method: 'CARD',
+                  bank: 'ICICI Bank',
+                  code: '',
+                  vpa: 'VISA-4242',
+                  msg: '',
+                  status: 'SUCCESS',
+                })
+              }
+              className="text-xs px-2.5 py-1 bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 rounded-md border border-emerald-700/60 transition font-medium"
+            >
+              ✅ ICICI Card Success (₹4,499)
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -138,6 +182,7 @@ export const CreateTransactionModal: React.FC<CreateTransactionModalProps> = ({
                   code: 'BAD_REQUEST_ISSUER_TIMEOUT',
                   vpa: 'priya@okhdfcbank',
                   msg: 'HDFC CBS timeout (30s threshold reached during UPI intent verification).',
+                  status: 'FAILED',
                 })
               }
               className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md border border-slate-700 transition font-medium"
@@ -155,6 +200,7 @@ export const CreateTransactionModal: React.FC<CreateTransactionModalProps> = ({
                   code: 'AUTHENTICATION_FAILED',
                   vpa: 'VISA-4111',
                   msg: '3DS 2.0 Challenge failed due to customer OTP timeout.',
+                  status: 'FAILED',
                 })
               }
               className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md border border-slate-700 transition font-medium"
@@ -165,13 +211,14 @@ export const CreateTransactionModal: React.FC<CreateTransactionModalProps> = ({
               type="button"
               onClick={() =>
                 handlePresetSelect({
-                  merchant: 'Flipkart Electronics',
+                  merchant: 'Amazon India Electronics',
                   amount: 24999,
                   method: 'UPI',
                   bank: 'State Bank of India',
                   code: 'INSUFFICIENT_FUNDS',
                   vpa: 'rahul@oksbi',
                   msg: 'Declined by SBI CBS: Insufficient account balance for transaction amount.',
+                  status: 'FAILED',
                 })
               }
               className="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md border border-slate-700 transition font-medium"
